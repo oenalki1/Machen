@@ -43,6 +43,15 @@ h1{font-size:27px;font-weight:650;margin:0;line-height:1.1;background:linear-gra
 .acts{display:flex;flex-wrap:wrap;gap:8px;padding:2px 12px 14px 58px}
 .acts input{min-height:40px}.acts input[type=date]{width:150px}.acts input[type=text]{flex:1 1 100%}
 .danger{color:var(--red);border-color:var(--red)}
+.tx.exp .main{font-weight:600;font-size:18px}
+.row.open{background:rgba(195,203,217,.06)}
+.subs{padding:0 12px 6px 40px}
+.sub{display:flex;align-items:center;gap:4px;min-height:46px;border-top:1px solid var(--line)}
+.sub .ck{width:40px;height:40px}.sub .ck span{width:21px;height:21px}
+.sub .st{flex:1;overflow-wrap:anywhere;font-size:16px}
+.sub.d .st{text-decoration:line-through;color:var(--mut)}.sub.d .ck span{background:var(--ok);border-color:var(--ok)}
+.subadd{display:flex;gap:8px;padding:8px 0 4px;border-top:1px solid var(--line)}.subadd input{flex:1;min-height:40px}
+.acts{padding-left:16px!important}
 .empty{padding:24px 16px;text-align:center;color:var(--mut);font-size:15px}
 .gap{height:18px}
 .fold{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;border-radius:0;min-height:54px;padding:0 16px;color:var(--mut);font-size:16px}
@@ -69,9 +78,8 @@ summary{min-height:44px;display:flex;align-items:center}
 <div class="wrap">
   <div class="top"><h1 id="day">Heute</h1><span id="st">Gespeichert ✓</span></div>
   <div class="bar"><i id="barfill"></i></div>
-  <div id="bkwarn" hidden><span id="bkwt">Letztes Backup ist über 7 Tage her.</span><button class="pill" id="bkw">Backup</button></div>
 
-  <div class="lbl"><b>Heute</b><span id="cnt"></span></div>
+  <div class="lbl"><b>Fokus</b><span id="cnt"></span></div>
   <div class="card" id="today"></div>
   <div class="gap"></div>
 
@@ -143,24 +151,33 @@ const isOpen=t=>t&&t.status==='open';
 const waiting=id=>D.wartet[id]&&D.wartet[id].bis>today();
 const heuteIds=()=>D.heute.filter(id=>isOpen(T(id)));
 function tag(t){const p=[],w=D.wartet[t.id];if(w&&w.bis<=today())p.push('<b>nachfassen</b>');return p.length?'<small>'+p.join(' · ')+'</small>':''}
+const subsOf=t=>Array.isArray(t.subs)?t.subs.filter(x=>x&&typeof x.t==='string'):[];
+const nextSub=t=>subsOf(t).find(x=>!x.done);
 function row(t,kind,i){
-  const id=esc(t.id),h=kind==='heute';let a='';
-  if(ex===t.id){
-    a='<div class="acts">'+(h?'<button class="pill" data-a="out" data-id="'+id+'">Zurück in Eingang</button>':'<button class="pill" data-a="in" data-id="'+id+'">In Heute</button>')
+  const id=esc(t.id),h=kind==='heute',isEx=ex===t.id,subs=subsOf(t),nx=nextSub(t),nd=subs.filter(x=>x.done).length;
+  let text,a='';
+  if(isEx){
+    text='<b class="main">'+esc(t.t)+'</b>'+(subs.length?'<small>'+nd+' von '+subs.length+' Unteraufgaben erledigt</small>':'')+tag(t);
+    a='<div class="subs">'+subs.map(x=>'<div class="sub'+(x.done?' d':'')+'"><button class="ck" data-a="subtog" data-id="'+id+'" data-s="'+esc(x.id)+'" aria-label="Unteraufgabe abhaken"><span></span></button><span class="st">'+esc(x.t)+'</span><button class="ic" data-a="subdel" data-id="'+id+'" data-s="'+esc(x.id)+'" aria-label="Unteraufgabe löschen">×</button></div>').join('')
+     +'<div class="subadd"><input type="text" id="subin" placeholder="+ Unteraufgabe" maxlength="300" enterkeyhint="done"><button class="pill" data-a="subadd" data-id="'+id+'">Hinzufügen</button></div></div>'
+     +'<div class="acts">'+(h?'<button class="pill" data-a="out" data-id="'+id+'">Aus Fokus nehmen</button>':'<button class="pill" data-a="in" data-id="'+id+'">In Fokus</button>')
      +'<input type="date" data-wd="'+id+'" value="'+plus(3)+'" min="'+plus(1)+'" aria-label="Wartet bis"><button class="pill" data-a="wait" data-id="'+id+'">Wartet bis</button>'
      +(ren===t.id?'<input type="text" id="renin" value="'+esc(t.t)+'" maxlength="300"><button class="pill" data-a="rensave" data-id="'+id+'">Speichern</button>':'<button class="pill" data-a="ren" data-id="'+id+'">Umbenennen</button>')
      +'<button class="pill danger" data-a="del" data-id="'+id+'">Löschen</button></div>';
-  }
-  const side=(h?(i>0?'<button class="ic" data-a="up" data-id="'+id+'" aria-label="Nach oben">↑</button>':''):'<button class="pill" data-a="in" data-id="'+id+'">Heute</button>')+'<button class="ic" data-a="ex" data-id="'+id+'" aria-label="Mehr">⋯</button>';
-  return '<div class="row'+(h&&i===0?' first':'')+'"><div class="line">'+(h?'<span class="nr">'+(i+1)+'</span>':'')+'<button class="ck" data-a="ok" data-id="'+id+'" aria-label="Erledigt"><span></span></button><div class="tx" data-a="ex" data-id="'+id+'">'+esc(t.t)+tag(t)+'</div>'+side+'</div>'+a+'</div>';
+  }else if(nx){
+    text=esc(nx.t)+'<small>zu: '+esc(short(t.t,40))+' · '+(nd+1)+'/'+subs.length+'</small>';
+  }else text=esc(t.t)+tag(t);
+  const side=(h?(i>0?'<button class="ic" data-a="up" data-id="'+id+'" aria-label="Nach oben">↑</button>':''):'<button class="pill" data-a="in" data-id="'+id+'">Fokus</button>')+'<button class="ic" data-a="ex" data-id="'+id+'" aria-label="Mehr">⋯</button>';
+  const ck='<button class="ck" data-a="ok" data-id="'+id+'" aria-label="'+(isEx?'Ganze Aufgabe erledigt':'Erledigt')+'"><span></span></button>';
+  return '<div class="row'+(h&&i===0?' first':'')+(isEx?' open':'')+'"><div class="line">'+(h?'<span class="nr">'+(i+1)+'</span>':'')+ck+'<div class="tx'+(isEx?' exp':'')+'" data-a="ex" data-id="'+id+'">'+text+'</div>'+side+'</div>'+a+'</div>';
 }
 function render(){
-  const f=document.activeElement;if(f&&(f.dataset&&f.dataset.wd||f.id==='renin'))return;
+  const f=document.activeElement;if(f&&(f.dataset&&f.dataset.wd||f.id==='renin'||f.id==='subin'))return;
   $('#day').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   const h=heuteIds(),dn=D.tasks.filter(t=>t.status==='done'&&t.doneAt===today()).sort((a,b)=>(b.doneTs||'').localeCompare(a.doneTs||''));
   $('#cnt').textContent=h.length+' von '+MAX;
   const tot=h.length+dn.length;$('#barfill').style.width=tot?Math.round(dn.length/tot*100)+'%':'0';
-  $('#today').innerHTML=h.length?h.map((id,i)=>row(T(id),'heute',i)).join(''):'<div class="empty">'+(dn.length?'Alles erledigt. Feierabend.':'Nichts für heute. Hol dir bis zu 5 Aufgaben aus dem Eingang.')+'</div>';
+  $('#today').innerHTML=h.length?h.map((id,i)=>row(T(id),'heute',i)).join(''):'<div class="empty">'+(dn.length?'Alles erledigt. Feierabend.':'Noch kein Fokus. Hol dir bis zu 5 Aufgaben aus dem Eingang.')+'</div>';
   const hs=new Set(h);
   const rk=t=>{const w=D.wartet[t.id];return w&&w.bis<=today()?0:1};
   const inb=D.tasks.filter(t=>isOpen(t)&&!hs.has(t.id)&&!waiting(t.id)).sort((a,b)=>rk(a)-rk(b)||(a.created||'').localeCompare(b.created||''));
@@ -186,9 +203,13 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,a=b.dataset.a,t=T(id);if(!t)return;
   if(a==='ex'){ex=ex===id?null:id;ren=null;render();return}
   const before=snap();
+  if(a==='ok'&&ex!==id&&nextSub(t)){const x=nextSub(t);x.done=true;save();render();undo('Erledigt: '+short(x.t,26),back(before));return}
+  if(a==='subtog'){const x=subsOf(t).find(y=>y.id===b.dataset.s);if(!x)return;x.done=!x.done;save();render();return}
+  if(a==='subdel'){t.subs=subsOf(t).filter(y=>y.id!==b.dataset.s);save();render();undo('Unteraufgabe gelöscht',back(before));return}
+  if(a==='subadd'){const i=$('#subin'),v=i&&i.value.trim();if(!v){msg('Erst eine Unteraufgabe eintippen.');return}t.subs=[...subsOf(t),{id:uid(),t:v.slice(0,300),done:false}];save();i.value='';i.blur();render();const n=$('#subin');if(n)n.focus();return}
   if(a==='ok'){if(!isOpen(t))return;t.status='done';t.doneAt=today();t.doneTs=nowISO();D.heute=D.heute.filter(x=>x!==id);delete D.wartet[id];if(ex===id)ex=null;save();render();undo('Erledigt: '+short(t.t,26),back(before));return}
   if(a==='reopen'){t.status='open';t.doneAt='';save();render();return}
-  if(a==='in'){const h=heuteIds();if(h.length>=MAX){msg('Heute ist voll. Erst etwas erledigen oder zurücklegen.');return}D.heute=[...h.filter(x=>x!==id),id];delete D.wartet[id];ex=null;save();render();return}
+  if(a==='in'){const h=heuteIds();if(h.length>=MAX){msg('Fokus ist voll. Erst etwas erledigen oder rausnehmen.');return}D.heute=[...h.filter(x=>x!==id),id];delete D.wartet[id];ex=null;save();render();return}
   if(a==='out'){D.heute=D.heute.filter(x=>x!==id);ex=null;save();render();return}
   if(a==='up'){const h=heuteIds(),i=h.indexOf(id);if(i>0){[h[i-1],h[i]]=[h[i],h[i-1]];D.heute=h;save();render()}return}
   if(a==='wait'){const inp=document.querySelector('[data-wd="'+CSS.escape(id)+'"]'),v=inp&&inp.value;if(!v||v<=today()){msg('Bitte ein Datum ab morgen wählen.');return}if(inp)inp.blur();D.wartet[id]={bis:v};D.heute=D.heute.filter(x=>x!==id);ex=null;save();render();return}
@@ -198,7 +219,7 @@ document.addEventListener('click',e=>{
   if(a==='del'){t.status='deleted';t.deletedAt=nowISO();D.heute=D.heute.filter(x=>x!==id);delete D.wartet[id];ex=null;save();render();undo('Gelöscht: '+short(t.t,26),back(before));return}
   if(a==='restore'){t.status='open';t.deletedAt='';save();render();return}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='renin'){e.preventDefault();const b=document.querySelector('[data-a=rensave]');if(b)b.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='subin'){e.preventDefault();const b=document.querySelector('[data-a=subadd]');if(b)b.click();return}if(e.key==='Enter'&&e.target.id==='renin'){e.preventDefault();const b=document.querySelector('[data-a=rensave]');if(b)b.click()}});
 $('#addf').addEventListener('submit',e=>{
   e.preventDefault();const inp=$('#newt'),v=inp.value.trim();
   if(!v){msg('Erst eine Aufgabe eintippen.');return}
@@ -207,10 +228,7 @@ $('#addf').addEventListener('submit',e=>{
 });
 
 /* ---------- Backup ---------- */
-function bkWarn(){const l=D.lastBackup,days=l?Math.floor((Date.now()-new Date(l))/864e5):null;
-  const need=D.tasks.length>0&&(days===null||days>=7);$('#bkwarn').hidden=!need;
-  if(need)$('#bkwt').textContent=days===null?'Noch kein Backup gespeichert.':'Letztes Backup vor '+days+' Tagen.';
-  $('#bkmsg').textContent=l?'Letztes Backup: '+new Date(l).toLocaleDateString('de-DE'):'Noch kein Backup.'}
+function bkWarn(){const l=D.lastBackup;$('#bkmsg').textContent=l?'Letztes Backup: '+new Date(l).toLocaleDateString('de-DE'):'Noch kein Backup.'}
 async function backup(){
   const name='todo-backup-'+today()+'.json',data=JSON.stringify({app:'todo-handy',v:1,savedAt:nowISO(),data:D},null,1);
   const file=new File([data],name,{type:'application/json'});
@@ -220,7 +238,7 @@ async function backup(){
     D.lastBackup=nowISO();save();render();
   }catch(e){if(e&&e.name!=='AbortError')msg('Backup ging nicht. Nochmal versuchen.')}
 }
-$('#bkdl').addEventListener('click',backup);$('#bkw').addEventListener('click',backup);
+$('#bkdl').addEventListener('click',backup);
 let pend=null;
 $('#bkpick').addEventListener('click',()=>$('#bkfile').click());
 $('#bkfile').addEventListener('change',async e=>{
@@ -230,6 +248,8 @@ $('#bkfile').addEventListener('change',async e=>{
   catch{pend=null;$('#bkok').hidden=true;$('#bkmsg').textContent='Das ist keine gültige Sicherung.'}
 });
 $('#bkok').addEventListener('click',()=>{if(!pend)return;D.tasks.push(...pend.nt);
+  const subIds=new Set();for(const it of pend.n.tasks){const ex0=T(it.id),ss=Array.isArray(it.subs)?it.subs:[];ss.forEach(x=>subIds.add(x.id));if(ex0&&ss.length&&!subsOf(ex0).length)ex0.subs=ss}
+  D.tasks=D.tasks.filter(t=>!(subIds.has(t.id)&&t.status==='open'));
   for(const id of pend.n.heute)if(!D.heute.includes(id))D.heute.push(id);
   for(const k in pend.n.wartet)if(!D.wartet[k])D.wartet[k]=pend.n.wartet[k];
   pend=null;$('#bkok').hidden=true;save();$('#bkmsg').textContent='Eingespielt.';render()});
