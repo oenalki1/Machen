@@ -51,7 +51,9 @@ h1{font-size:27px;font-weight:650;margin:0;line-height:1.1;background:linear-gra
 .sub .st{flex:1;overflow-wrap:anywhere;font-size:16px}
 .sub.d .st{text-decoration:line-through;color:var(--mut)}.sub.d .ck span{background:var(--ok);border-color:var(--ok)}
 .subadd{display:flex;gap:8px;padding:8px 0 4px;border-top:1px solid var(--line)}.subadd input{flex:1;min-height:40px}
-.acts{padding-left:16px!important}
+.foot{display:flex;justify-content:space-between;padding:10px 0 4px}
+.lnk{border:0;min-height:40px;padding:0 4px;font-size:14px;color:var(--mut)}.lnk.red{color:var(--red)}
+.sub .ic{width:40px;min-height:40px}
 .empty{padding:24px 16px;text-align:center;color:var(--mut);font-size:15px}
 .gap{height:18px}
 .fold{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;border-radius:0;min-height:54px;padding:0 16px;color:var(--mut);font-size:16px}
@@ -86,8 +88,6 @@ summary{min-height:44px;display:flex;align-items:center}
   <div class="card folds">
     <button class="fold" data-f="inbox"><span>Eingang</span><span id="ci"></span></button>
     <div id="inbox" hidden></div>
-    <button class="fold" data-f="wait"><span>Wartet</span><span id="cw"></span></button>
-    <div id="wait" hidden></div>
     <button class="fold" data-f="done"><span>Erledigt heute</span><span id="cd"></span></button>
     <div id="done" hidden></div>
   </div>
@@ -145,30 +145,29 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* ---------- Anzeige ---------- */
 let msgT=null;const msg=t=>{$('#msg').textContent=t||'';clearTimeout(msgT);if(t)msgT=setTimeout(()=>{$('#msg').textContent=''},5000)};
-const open={inbox:false,wait:false,done:false};let ex=null,ren=null;
+const open={inbox:false,done:false};let ex=null,ren=null;
 const T=id=>D.tasks.find(t=>t.id===id);
 const isOpen=t=>t&&t.status==='open';
-const waiting=id=>D.wartet[id]&&D.wartet[id].bis>today();
+const waiting=id=>false;
 const heuteIds=()=>D.heute.filter(id=>isOpen(T(id)));
-function tag(t){const p=[],w=D.wartet[t.id];if(w&&w.bis<=today())p.push('<b>nachfassen</b>');return p.length?'<small>'+p.join(' · ')+'</small>':''}
+function tag(t){return''}
 const subsOf=t=>Array.isArray(t.subs)?t.subs.filter(x=>x&&typeof x.t==='string'):[];
 const nextSub=t=>subsOf(t).find(x=>!x.done);
 function row(t,kind,i){
   const id=esc(t.id),h=kind==='heute',isEx=ex===t.id,subs=subsOf(t),nx=nextSub(t),nd=subs.filter(x=>x.done).length;
   let text,a='';
   if(isEx){
-    text='<b class="main">'+esc(t.t)+'</b>'+(subs.length?'<small>'+nd+' von '+subs.length+' Unteraufgaben erledigt</small>':'')+tag(t);
-    a='<div class="subs">'+subs.map(x=>'<div class="sub'+(x.done?' d':'')+'"><button class="ck" data-a="subtog" data-id="'+id+'" data-s="'+esc(x.id)+'" aria-label="Unteraufgabe abhaken"><span></span></button><span class="st">'+esc(x.t)+'</span><button class="ic" data-a="subdel" data-id="'+id+'" data-s="'+esc(x.id)+'" aria-label="Unteraufgabe löschen">×</button></div>').join('')
-     +'<div class="subadd"><input type="text" id="subin" placeholder="+ Unteraufgabe" maxlength="300" enterkeyhint="done"><button class="pill" data-a="subadd" data-id="'+id+'">Hinzufügen</button></div></div>'
-     +'<div class="acts">'+(h?'<button class="pill" data-a="out" data-id="'+id+'">Aus Fokus nehmen</button>':'<button class="pill" data-a="in" data-id="'+id+'">In Fokus</button>')
-     +'<input type="date" data-wd="'+id+'" value="'+plus(3)+'" min="'+plus(1)+'" aria-label="Wartet bis"><button class="pill" data-a="wait" data-id="'+id+'">Wartet bis</button>'
-     +(ren===t.id?'<input type="text" id="renin" value="'+esc(t.t)+'" maxlength="300"><button class="pill" data-a="rensave" data-id="'+id+'">Speichern</button>':'<button class="pill" data-a="ren" data-id="'+id+'">Umbenennen</button>')
-     +'<button class="pill danger" data-a="del" data-id="'+id+'">Löschen</button></div>';
+    text='<b class="main">'+esc(t.t)+'</b>'+(subs.length?'<small>'+nd+' von '+subs.length+' erledigt</small>':'');
+    a='<div class="subs">'+subs.map((x,k)=>'<div class="sub'+(x.done?' d':'')+'"><button class="ck" data-a="subtog" data-id="'+id+'" data-s="'+esc(x.id)+'" aria-label="Abhaken"><span></span></button><span class="st">'+esc(x.t)+'</span>'
+       +(k>0?'<button class="ic" data-a="subup" data-id="'+id+'" data-s="'+esc(x.id)+'" aria-label="Nach oben">↑</button>':'<span class="ic"></span>')
+       +'<button class="ic" data-a="subdel" data-id="'+id+'" data-s="'+esc(x.id)+'" aria-label="Löschen">×</button></div>').join('')
+     +'<div class="subadd"><input type="text" id="subin" placeholder="+ Unteraufgabe" maxlength="300" enterkeyhint="done"><button class="pill" data-a="subadd" data-id="'+id+'">+</button></div>'
+     +'<div class="foot">'+(h?'<button class="lnk" data-a="out" data-id="'+id+'">Aus Fokus nehmen</button>':'<span></span>')+'<button class="lnk red" data-a="del" data-id="'+id+'">Aufgabe löschen</button></div></div>';
   }else if(nx){
     text=esc(nx.t)+'<small>zu: '+esc(short(t.t,40))+' · '+(nd+1)+'/'+subs.length+'</small>';
-  }else text=esc(t.t)+tag(t);
-  const side=(h?(i>0?'<button class="ic" data-a="up" data-id="'+id+'" aria-label="Nach oben">↑</button>':''):'<button class="pill" data-a="in" data-id="'+id+'">Fokus</button>')+'<button class="ic" data-a="ex" data-id="'+id+'" aria-label="Mehr">⋯</button>';
-  const ck='<button class="ck" data-a="ok" data-id="'+id+'" aria-label="'+(isEx?'Ganze Aufgabe erledigt':'Erledigt')+'"><span></span></button>';
+  }else text=esc(t.t);
+  const side=h?(i>0&&!isEx?'<button class="ic" data-a="up" data-id="'+id+'" aria-label="Nach oben">↑</button>':''):(isEx?'':'<button class="pill" data-a="in" data-id="'+id+'">Fokus</button>');
+  const ck='<button class="ck" data-a="ok" data-id="'+id+'" aria-label="Erledigt"><span></span></button>';
   return '<div class="row'+(h&&i===0?' first':'')+(isEx?' open':'')+'"><div class="line">'+(h?'<span class="nr">'+(i+1)+'</span>':'')+ck+'<div class="tx'+(isEx?' exp':'')+'" data-a="ex" data-id="'+id+'">'+text+'</div>'+side+'</div>'+a+'</div>';
 }
 function render(){
@@ -182,12 +181,10 @@ function render(){
   const rk=t=>{const w=D.wartet[t.id];return w&&w.bis<=today()?0:1};
   const inb=D.tasks.filter(t=>isOpen(t)&&!hs.has(t.id)&&!waiting(t.id)).sort((a,b)=>rk(a)-rk(b)||(a.created||'').localeCompare(b.created||''));
   $('#inbox').innerHTML=inb.length?inb.map(t=>row(t,'inbox')).join(''):'<div class="empty">Eingang leer.</div>';
-  const wl=D.tasks.filter(t=>isOpen(t)&&waiting(t.id)).sort((a,b)=>D.wartet[a.id].bis.localeCompare(D.wartet[b.id].bis));
-  $('#wait').innerHTML=wl.length?wl.map(t=>'<div class="row"><div class="line"><div class="tx" style="padding-left:12px">'+esc(t.t)+'<small>wartet bis '+esc(fmt(D.wartet[t.id].bis))+'</small></div><button class="pill" data-a="unwait" data-id="'+esc(t.id)+'">Zurück</button></div></div>').join(''):'<div class="empty">Nichts wartet.</div>';
   $('#done').innerHTML=dn.length?dn.map(t=>'<div class="row done"><div class="line"><div class="tx" style="padding-left:12px">'+esc(t.t)+'</div><button class="pill" data-a="reopen" data-id="'+esc(t.id)+'">Wieder öffnen</button></div></div>').join(''):'<div class="empty">Noch nichts.</div>';
   const tr=D.tasks.filter(t=>t.status==='deleted').sort((a,b)=>(b.deletedAt||'').localeCompare(a.deletedAt||''));
   $('#trash').innerHTML=tr.length?tr.map(t=>'<div class="row"><div class="line"><div class="tx" style="padding-left:12px">'+esc(t.t)+'</div><button class="pill" data-a="restore" data-id="'+esc(t.id)+'">Zurückholen</button></div></div>').join(''):'<div class="empty">Leer.</div>';
-  $('#ci').textContent=inb.length;$('#cw').textContent=wl.length;$('#cd').textContent=dn.length;$('#ct').textContent=tr.length;
+  $('#ci').textContent=inb.length;$('#cd').textContent=dn.length;$('#ct').textContent=tr.length;
   for(const k in open)$('#'+k).hidden=!open[k];
   bkWarn();
 }
@@ -204,6 +201,7 @@ document.addEventListener('click',e=>{
   if(a==='ex'){ex=ex===id?null:id;ren=null;render();return}
   const before=snap();
   if(a==='ok'&&ex!==id&&nextSub(t)){const x=nextSub(t);x.done=true;save();render();undo('Erledigt: '+short(x.t,26),back(before));return}
+  if(a==='subup'){const L=subsOf(t),k=L.findIndex(y=>y.id===b.dataset.s);if(k>0){[L[k-1],L[k]]=[L[k],L[k-1]];t.subs=L;save();render()}return}
   if(a==='subtog'){const x=subsOf(t).find(y=>y.id===b.dataset.s);if(!x)return;x.done=!x.done;save();render();return}
   if(a==='subdel'){t.subs=subsOf(t).filter(y=>y.id!==b.dataset.s);save();render();undo('Unteraufgabe gelöscht',back(before));return}
   if(a==='subadd'){const i=$('#subin'),v=i&&i.value.trim();if(!v){msg('Erst eine Unteraufgabe eintippen.');return}t.subs=[...subsOf(t),{id:uid(),t:v.slice(0,300),done:false}];save();i.value='';i.blur();render();const n=$('#subin');if(n)n.focus();return}
