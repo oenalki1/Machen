@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Erledigen">
+<meta name="theme-color" content="#0a1433">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Erledigen</title>
+<style>
+:root{--ink:#eef1f7;--mut:#9ba7c2;--line:#26356a;--card:#111d44;--card2:#16244f;--sil:#c3cbd9;--silhi:#f1f4f9;--sillo:#9aa5b8;--ok:#5ad4a2;--red:#ff8a8a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{background:#0a1433}
+body{margin:0;color:var(--ink);font:17px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(110% 65% at 90% -15%,rgba(214,222,236,.36) 0%,rgba(150,165,195,.13) 35%,transparent 65%),linear-gradient(165deg,#16265a 0%,#0c1738 45%,#0a1330 70%,#2b3756 100%)}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation}
+input{font:inherit;font-size:16px;color:inherit;background:#0f1a40;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 12px;-webkit-user-select:text;user-select:text}
+input[type=date]{color-scheme:dark}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 120px)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 12px}
+h1{font-size:27px;font-weight:650;margin:0;line-height:1.1;background:linear-gradient(180deg,var(--silhi),var(--sillo));-webkit-background-clip:text;background-clip:text;color:transparent}
+#st{font-size:13px;color:var(--mut);white-space:nowrap}#st.err{color:var(--red)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:24px}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sillo),var(--silhi));transition:width .2s}
+.lbl{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--mut);margin:0 4px 8px}
+.lbl b{font-size:15px;font-weight:600;color:var(--sil)}
+.card{background:linear-gradient(180deg,#16244f,#0f1a40);border:1px solid #34447a;border-radius:16px;overflow:hidden;box-shadow:inset 0 1px 0 rgba(220,228,242,.22)}
+.row{border-bottom:1px solid var(--line)}.row:last-child{border-bottom:0}
+.line{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 8px;min-height:58px}
+.nr{width:18px;font-size:13px;color:var(--mut);text-align:center;flex:none}
+.ck{width:44px;height:44px;flex:none;border:0;padding:0;display:flex;align-items:center;justify-content:center}
+.ck span{width:25px;height:25px;border-radius:50%;border:2px solid var(--sil);display:block}
+.ck:active span{background:var(--ok);border-color:var(--ok)}
+.tx{flex:1;padding:6px 4px;overflow-wrap:anywhere}
+.tx small{display:block;font-size:13px;color:var(--mut);margin-top:2px}.tx small b{font-weight:500;color:var(--red)}
+.first{background:var(--card2);box-shadow:inset 0 0 0 1px var(--sillo)}.first .tx{font-weight:600}
+.ic{width:42px;min-height:42px;padding:0;flex:none;border-color:transparent;color:var(--mut);font-size:19px}
+.pill{min-height:40px;padding:0 12px;font-size:15px;flex:none;border-color:var(--sillo)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;padding:2px 12px 14px 58px}
+.acts input{min-height:40px}.acts input[type=date]{width:150px}.acts input[type=text]{flex:1 1 100%}
+.danger{color:var(--red);border-color:var(--red)}
+.tx.exp .main{font-weight:600;font-size:18px}
+.row.open{background:rgba(195,203,217,.06)}
+.subs{padding:0 12px 6px 40px}
+.sub{display:flex;align-items:center;gap:4px;min-height:46px;border-top:1px solid var(--line)}
+.sub .ck{width:40px;height:40px}.sub .ck span{width:21px;height:21px}
+.sub .st{flex:1;overflow-wrap:anywhere;font-size:16px}
+.sub.d .st{text-decoration:line-through;color:var(--mut)}.sub.d .ck span{background:var(--ok);border-color:var(--ok)}
+.subadd{display:flex;gap:8px;padding:8px 0 4px;border-top:1px solid var(--line)}.subadd input{flex:1;min-height:40px}
+.foot{display:flex;justify-content:space-between;padding:10px 0 4px}
+.lnk{border:0;min-height:40px;padding:0 4px;font-size:14px;color:var(--mut)}.lnk.red{color:var(--red)}
+.sub .ic{width:40px;min-height:40px}
+.empty{padding:24px 16px;text-align:center;color:var(--mut);font-size:15px}
+.gap{height:18px}
+.fold{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;border-radius:0;min-height:54px;padding:0 16px;color:var(--mut);font-size:16px}
+.fold span:last-child{color:var(--sil)}
+.folds>*+*{border-top:1px solid var(--line)}
+.done .tx{color:var(--mut);text-decoration:line-through}
+details{margin-top:30px;font-size:15px;color:var(--mut)}
+summary{min-height:44px;display:flex;align-items:center}
+.bk{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+#bkwarn{margin:0 4px 16px;padding:10px 14px;border:1px solid var(--sillo);border-radius:12px;font-size:14px;color:var(--sil);display:flex;justify-content:space-between;align-items:center;gap:10px}
+#bkwarn[hidden],#undo[hidden]{display:none}
+.add{position:fixed;left:0;right:0;bottom:0;background:rgba(20,30,62,.95);border-top:1px solid var(--line);padding:10px 16px calc(env(safe-area-inset-bottom) + 10px)}
+.add form{max-width:560px;margin:0 auto;display:flex;gap:8px}.add input{flex:1}
+.add button{width:52px;padding:0;font-size:24px;font-weight:600;color:#0b1739;border-color:var(--sillo);background:linear-gradient(180deg,#f4f6fa,#b8c1cf)}
+#undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 86px);background:var(--ink);color:#0a1433;border-radius:12px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;font-size:15px;max-width:calc(100% - 32px)}
+#undo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#undo button{border-color:transparent;color:#0a1433;font-weight:600;flex:none}
+#msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 146px);width:max-content;max-width:calc(100% - 32px);background:#3a1424;color:var(--red);border:1px solid var(--red);border-radius:12px;padding:10px 14px;font-size:15px;text-align:center}
+#msg:empty{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1 id="day">Heute</h1><span id="st">Gespeichert ✓</span></div>
+  <div class="bar"><i id="barfill"></i></div>
+
+  <div class="lbl"><b>Fokus</b><span id="cnt"></span></div>
+  <div class="card" id="today"></div>
+  <div class="gap"></div>
+
+  <div class="card folds">
+    <button class="fold" data-f="inbox"><span>Eingang</span><span id="ci"></span></button>
+    <div id="inbox" hidden></div>
+    <button class="fold" data-f="done"><span>Erledigt heute</span><span id="cd"></span></button>
+    <div id="done" hidden></div>
+  </div>
+
+  <details id="more">
+    <summary>Sicherung und Papierkorb</summary>
+    <div class="bk">
+      <button id="bkdl">Backup speichern</button>
+      <input type="file" id="bkfile" accept=".json,application/json" hidden>
+      <button id="bkpick">Backup einspielen</button>
+      <button id="bkok" hidden>Jetzt einspielen</button>
+    </div>
+    <div id="bkmsg"></div>
+    <p>Alle Aufgaben liegen nur auf diesem Gerät. Speichere regelmäßig ein Backup und schick es dir per AirDrop oder leg es in „Dateien“ ab.</p>
+    <div class="lbl" style="margin-top:18px"><b>Papierkorb</b><span id="ct"></span></div>
+    <div class="card" id="trash"></div>
+  </details>
+</div>
+
+<div class="add"><form id="addf"><input id="newt" placeholder="Neue Aufgabe" autocomplete="off" enterkeyhint="done" aria-label="Neue Aufgabe"><button type="submit" aria-label="Hinzufügen">+</button></form></div>
+<div id="undo" hidden><span id="undotx"></span><button id="undobtn">Rückgängig</button></div>
+<div id="msg" role="alert"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+const fmt=s=>new Date(s+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'short'});
+const short=(s,n)=>s.length>n?s.slice(0,n)+'…':s;
+const nowISO=()=>new Date().toISOString();
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/-/g,'').slice(0,16);
+const KEY='todo-handy-v1', MAX=5;
+
+/* ---------- Speichern (nur auf diesem Gerät) ---------- */
+function blank(){return{v:1,tasks:[],heute:[],wartet:{},lastBackup:''}}
+function norm(d){const b=blank();if(!d||typeof d!=='object')return b;
+  b.tasks=(Array.isArray(d.tasks)?d.tasks:[]).filter(t=>t&&typeof t.id==='string'&&typeof t.t==='string');
+  b.heute=(Array.isArray(d.heute)?d.heute:[]).filter(x=>typeof x==='string');
+  b.wartet=d.wartet&&typeof d.wartet==='object'?d.wartet:{};b.lastBackup=typeof d.lastBackup==='string'?d.lastBackup:'';return b}
+function load(){
+  for(const k of [KEY,KEY+'-prev']){try{const r=localStorage.getItem(k);if(r)return norm(JSON.parse(r))}catch(e){}}
+  return blank();
+}
+let D=load();
+function save(){
+  try{const cur=localStorage.getItem(KEY);if(cur)localStorage.setItem(KEY+'-prev',cur);localStorage.setItem(KEY,JSON.stringify(D));$('#st').textContent='Gespeichert ✓';$('#st').className=''}
+  catch(e){$('#st').textContent='Nicht gespeichert!';$('#st').className='err';msg('Speichern ging nicht. Bitte sofort ein Backup ziehen.')}
+}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')render()});
+
+/* ---------- Anzeige ---------- */
+let msgT=null;const msg=t=>{$('#msg').textContent=t||'';clearTimeout(msgT);if(t)msgT=setTimeout(()=>{$('#msg').textContent=''},5000)};
+const open={inbox:false,done:false};let ex=null,ren=null;
+const T=id=>D.tasks.find(t=>t.id===id);
+const isOpen=t=>t&&t.status==='open';
+const waiting=id=>false;
+const heuteIds=()=>D.heute.filter(id=>isOpen(T(id)));
+function tag(t){return''}
+const subsOf=t=>Array.isArray(t.subs)?t.subs.filter(x=>x&&typeof x.t==='string'):[];
+const nextSub=t=>subsOf(t).find(x=>!x.done);
+function row(t,kind,i){
+  const id=esc(t.id),h=kind==='heute',isEx=ex===t.id,subs=subsOf(t),nx=nextSub(t),nd=subs.filter(x=>x.done).length;
+  let text,a='';
+  if(isEx){
+    text='<b class="main">'+esc(t.t)+'</b>'+(subs.length?'<small>'+nd+' von '+subs.length+' erledigt</small>':'');
+    a='<div class="subs">'+subs.map((x,k)=>'<div class="sub'+(x.done?' d':'')+'"><button class="ck" data-a="subtog" data-id="'+id+'" data-s="'+esc(x.id)+'" aria-label="Abhaken"><span></span></button><span class="st">'+esc(x.t)+'</span>'
+       +(k>0?'<button class="ic" data-a="subup" data-id="'+id+'" data-s="'+esc(x.id)+'" aria-label="Nach oben">↑</button>':'<span class="ic"></span>')
+       +'<button class="ic" data-a="subdel" data-id="'+id+'" data-s="'+esc(x.id)+'" aria-label="Löschen">×</button></div>').join('')
+     +'<div class="subadd"><input type="text" id="subin" placeholder="+ Unteraufgabe" maxlength="300" enterkeyhint="done"><button class="pill" data-a="subadd" data-id="'+id+'">+</button></div>'
+     +'<div class="foot">'+(h?'<button class="lnk" data-a="out" data-id="'+id+'">Aus Fokus nehmen</button>':'<span></span>')+'<button class="lnk red" data-a="del" data-id="'+id+'">Aufgabe löschen</button></div></div>';
+  }else if(nx){
+    text=esc(nx.t)+'<small>zu: '+esc(short(t.t,40))+' · '+(nd+1)+'/'+subs.length+'</small>';
+  }else text=esc(t.t);
+  const side=h?(i>0&&!isEx?'<button class="ic" data-a="up" data-id="'+id+'" aria-label="Nach oben">↑</button>':''):(isEx?'':'<button class="pill" data-a="in" data-id="'+id+'">Fokus</button>');
+  const ck='<button class="ck" data-a="ok" data-id="'+id+'" aria-label="Erledigt"><span></span></button>';
+  return '<div class="row'+(h&&i===0?' first':'')+(isEx?' open':'')+'"><div class="line">'+(h?'<span class="nr">'+(i+1)+'</span>':'')+ck+'<div class="tx'+(isEx?' exp':'')+'" data-a="ex" data-id="'+id+'">'+text+'</div>'+side+'</div>'+a+'</div>';
+}
+function render(){
+  const f=document.activeElement;if(f&&(f.dataset&&f.dataset.wd||f.id==='renin'||f.id==='subin'))return;
+  $('#day').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+  const h=heuteIds(),dn=D.tasks.filter(t=>t.status==='done'&&t.doneAt===today()).sort((a,b)=>(b.doneTs||'').localeCompare(a.doneTs||''));
+  $('#cnt').textContent=h.length+' von '+MAX;
+  const tot=h.length+dn.length;$('#barfill').style.width=tot?Math.round(dn.length/tot*100)+'%':'0';
+  $('#today').innerHTML=h.length?h.map((id,i)=>row(T(id),'heute',i)).join(''):'<div class="empty">'+(dn.length?'Alles erledigt. Feierabend.':'Noch kein Fokus. Hol dir bis zu 5 Aufgaben aus dem Eingang.')+'</div>';
+  const hs=new Set(h);
+  const rk=t=>{const w=D.wartet[t.id];return w&&w.bis<=today()?0:1};
+  const inb=D.tasks.filter(t=>isOpen(t)&&!hs.has(t.id)&&!waiting(t.id)).sort((a,b)=>rk(a)-rk(b)||(a.created||'').localeCompare(b.created||''));
+  $('#inbox').innerHTML=inb.length?inb.map(t=>row(t,'inbox')).join(''):'<div class="empty">Eingang leer.</div>';
+  $('#done').innerHTML=dn.length?dn.map(t=>'<div class="row done"><div class="line"><div class="tx" style="padding-left:12px">'+esc(t.t)+'</div><button class="pill" data-a="reopen" data-id="'+esc(t.id)+'">Wieder öffnen</button></div></div>').join(''):'<div class="empty">Noch nichts.</div>';
+  const tr=D.tasks.filter(t=>t.status==='deleted').sort((a,b)=>(b.deletedAt||'').localeCompare(a.deletedAt||''));
+  $('#trash').innerHTML=tr.length?tr.map(t=>'<div class="row"><div class="line"><div class="tx" style="padding-left:12px">'+esc(t.t)+'</div><button class="pill" data-a="restore" data-id="'+esc(t.id)+'">Zurückholen</button></div></div>').join(''):'<div class="empty">Leer.</div>';
+  $('#ci').textContent=inb.length;$('#cd').textContent=dn.length;$('#ct').textContent=tr.length;
+  for(const k in open)$('#'+k).hidden=!open[k];
+  bkWarn();
+}
+
+/* ---------- Aktionen ---------- */
+let undoT=null,undoFn=null;
+function undo(text,fn){undoFn=fn;$('#undotx').textContent=text;$('#undo').hidden=false;clearTimeout(undoT);undoT=setTimeout(()=>{$('#undo').hidden=true;undoFn=null},8000)}
+$('#undobtn').addEventListener('click',()=>{const f=undoFn;undoFn=null;$('#undo').hidden=true;if(f){f();save();render()}});
+const snap=()=>JSON.stringify({tasks:D.tasks,heute:D.heute,wartet:D.wartet});
+const back=s=>()=>{const o=JSON.parse(s);D.tasks=o.tasks;D.heute=o.heute;D.wartet=o.wartet};
+document.addEventListener('click',e=>{
+  const fo=e.target.closest('.fold');if(fo){open[fo.dataset.f]=!open[fo.dataset.f];render();return}
+  const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,a=b.dataset.a,t=T(id);if(!t)return;
+  if(a==='ex'){ex=ex===id?null:id;ren=null;render();return}
+  const before=snap();
+  if(a==='ok'&&ex!==id&&nextSub(t)){const x=nextSub(t);x.done=true;save();render();undo('Erledigt: '+short(x.t,26),back(before));return}
+  if(a==='subup'){const L=subsOf(t),k=L.findIndex(y=>y.id===b.dataset.s);if(k>0){[L[k-1],L[k]]=[L[k],L[k-1]];t.subs=L;save();render()}return}
+  if(a==='subtog'){const x=subsOf(t).find(y=>y.id===b.dataset.s);if(!x)return;x.done=!x.done;save();render();return}
+  if(a==='subdel'){t.subs=subsOf(t).filter(y=>y.id!==b.dataset.s);save();render();undo('Unteraufgabe gelöscht',back(before));return}
+  if(a==='subadd'){const i=$('#subin'),v=i&&i.value.trim();if(!v){msg('Erst eine Unteraufgabe eintippen.');return}t.subs=[...subsOf(t),{id:uid(),t:v.slice(0,300),done:false}];save();i.value='';i.blur();render();const n=$('#subin');if(n)n.focus();return}
+  if(a==='ok'){if(!isOpen(t))return;t.status='done';t.doneAt=today();t.doneTs=nowISO();D.heute=D.heute.filter(x=>x!==id);delete D.wartet[id];if(ex===id)ex=null;save();render();undo('Erledigt: '+short(t.t,26),back(before));return}
+  if(a==='reopen'){t.status='open';t.doneAt='';save();render();return}
+  if(a==='in'){const h=heuteIds();if(h.length>=MAX){msg('Fokus ist voll. Erst etwas erledigen oder rausnehmen.');return}D.heute=[...h.filter(x=>x!==id),id];delete D.wartet[id];ex=null;save();render();return}
+  if(a==='out'){D.heute=D.heute.filter(x=>x!==id);ex=null;save();render();return}
+  if(a==='up'){const h=heuteIds(),i=h.indexOf(id);if(i>0){[h[i-1],h[i]]=[h[i],h[i-1]];D.heute=h;save();render()}return}
+  if(a==='wait'){const inp=document.querySelector('[data-wd="'+CSS.escape(id)+'"]'),v=inp&&inp.value;if(!v||v<=today()){msg('Bitte ein Datum ab morgen wählen.');return}if(inp)inp.blur();D.wartet[id]={bis:v};D.heute=D.heute.filter(x=>x!==id);ex=null;save();render();return}
+  if(a==='unwait'){delete D.wartet[id];save();render();return}
+  if(a==='ren'){ren=id;render();const i=$('#renin');if(i){i.focus();i.select()}return}
+  if(a==='rensave'){const i=$('#renin'),v=i&&i.value.trim();if(!v){msg('Der Name darf nicht leer sein.');return}i.blur();t.t=v.slice(0,300);ren=null;ex=null;save();render();return}
+  if(a==='del'){t.status='deleted';t.deletedAt=nowISO();D.heute=D.heute.filter(x=>x!==id);delete D.wartet[id];ex=null;save();render();undo('Gelöscht: '+short(t.t,26),back(before));return}
+  if(a==='restore'){t.status='open';t.deletedAt='';save();render();return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='subin'){e.preventDefault();const b=document.querySelector('[data-a=subadd]');if(b)b.click();return}if(e.key==='Enter'&&e.target.id==='renin'){e.preventDefault();const b=document.querySelector('[data-a=rensave]');if(b)b.click()}});
+$('#addf').addEventListener('submit',e=>{
+  e.preventDefault();const inp=$('#newt'),v=inp.value.trim();
+  if(!v){msg('Erst eine Aufgabe eintippen.');return}
+  D.tasks.push({id:uid(),t:v.slice(0,300),status:'open',created:nowISO()});
+  inp.value='';open.inbox=true;save();render();
+});
+
+/* ---------- Backup ---------- */
+function bkWarn(){const l=D.lastBackup;$('#bkmsg').textContent=l?'Letztes Backup: '+new Date(l).toLocaleDateString('de-DE'):'Noch kein Backup.'}
+async function backup(){
+  const name='todo-backup-'+today()+'.json',data=JSON.stringify({app:'todo-handy',v:1,savedAt:nowISO(),data:D},null,1);
+  const file=new File([data],name,{type:'application/json'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file]});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+    D.lastBackup=nowISO();save();render();
+  }catch(e){if(e&&e.name!=='AbortError')msg('Backup ging nicht. Nochmal versuchen.')}
+}
+$('#bkdl').addEventListener('click',backup);
+let pend=null;
+$('#bkpick').addEventListener('click',()=>$('#bkfile').click());
+$('#bkfile').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.app!=='todo-handy'||!j.data)throw 0;const n=norm(j.data),have=new Set(D.tasks.map(t=>t.id));
+    pend={n,nt:n.tasks.filter(t=>!have.has(t.id))};$('#bkmsg').textContent=pend.nt.length+' Aufgaben werden ergänzt. Vorhandenes bleibt.';$('#bkok').hidden=false}
+  catch{pend=null;$('#bkok').hidden=true;$('#bkmsg').textContent='Das ist keine gültige Sicherung.'}
+});
+$('#bkok').addEventListener('click',()=>{if(!pend)return;D.tasks.push(...pend.nt);
+  const subIds=new Set();for(const it of pend.n.tasks){const ex0=T(it.id),ss=Array.isArray(it.subs)?it.subs:[];ss.forEach(x=>subIds.add(x.id));if(ex0&&ss.length&&!subsOf(ex0).length)ex0.subs=ss}
+  D.tasks=D.tasks.filter(t=>!(subIds.has(t.id)&&t.status==='open'));
+  for(const id of pend.n.heute)if(!D.heute.includes(id))D.heute.push(id);
+  for(const k in pend.n.wartet)if(!D.wartet[k])D.wartet[k]=pend.n.wartet[k];
+  pend=null;$('#bkok').hidden=true;save();$('#bkmsg').textContent='Eingespielt.';render()});
+
+/* ---------- Aufräumen: Papierkorb nach 30 Tagen, Erledigtes nach 90 Tagen ---------- */
+(function(){const cut30=Date.now()-30*864e5,cut90=plus(-90);const n=D.tasks.length;
+  D.tasks=D.tasks.filter(t=>!(t.status==='deleted'&&new Date(t.deletedAt||0)<cut30)&&!(t.status==='done'&&(t.doneAt||'')<cut90));
+  if(D.tasks.length!==n)save()})();
+
+render();
+setInterval(()=>{if(document.visibilityState==='visible')render()},60000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
