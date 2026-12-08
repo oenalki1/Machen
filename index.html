@@ -52,6 +52,7 @@ h1{font-size:27px;font-weight:650;margin:0;line-height:1.1;background:linear-gra
 .sub.d .st{text-decoration:line-through;color:var(--mut)}.sub.d .ck span{background:var(--ok);border-color:var(--ok)}
 .subadd{display:flex;gap:8px;padding:8px 0 4px;border-top:1px solid var(--line)}.subadd input{flex:1;min-height:40px}
 .foot{display:flex;justify-content:space-between;padding:10px 0 4px}
+.rem{display:flex;gap:8px;padding:10px 0 2px;border-top:1px solid var(--line)}.rem input{flex:1;min-height:40px;color-scheme:dark}
 .lnk{border:0;min-height:40px;padding:0 4px;font-size:14px;color:var(--mut)}.lnk.red{color:var(--red)}
 .sub .ic{width:40px;min-height:40px}
 .empty{padding:24px 16px;text-align:center;color:var(--mut);font-size:15px}
@@ -151,6 +152,13 @@ const isOpen=t=>t&&t.status==='open';
 const waiting=id=>false;
 const heuteIds=()=>D.heute.filter(id=>isOpen(T(id)));
 function tag(t){return''}
+let rem=null;
+function remDefault(){const d=new Date();d.setDate(d.getDate()+1);return ymd(d)+'T09:00'}
+function calLink(title,val){
+  const s=val.replace(/[-:]/g,'').slice(0,13)+'00';
+  const e0=new Date(val);e0.setMinutes(e0.getMinutes()+15);
+  const e=ymd(e0).replace(/-/g,'')+'T'+pad(e0.getHours())+pad(e0.getMinutes())+'00';
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+s+'/'+e+'&ctz=Europe/Berlin&details='+encodeURIComponent('Aus Erledigen')}
 const subsOf=t=>Array.isArray(t.subs)?t.subs.filter(x=>x&&typeof x.t==='string'):[];
 const nextSub=t=>subsOf(t).find(x=>!x.done);
 function row(t,kind,i){
@@ -162,7 +170,8 @@ function row(t,kind,i){
        +(k>0?'<button class="ic" data-a="subup" data-id="'+id+'" data-s="'+esc(x.id)+'" aria-label="Nach oben">↑</button>':'<span class="ic"></span>')
        +'<button class="ic" data-a="subdel" data-id="'+id+'" data-s="'+esc(x.id)+'" aria-label="Löschen">×</button></div>').join('')
      +'<div class="subadd"><input type="text" id="subin" placeholder="+ Unteraufgabe" maxlength="300" enterkeyhint="done"><button class="pill" data-a="subadd" data-id="'+id+'">+</button></div>'
-     +'<div class="foot">'+(h?'<button class="lnk" data-a="out" data-id="'+id+'">Aus Fokus nehmen</button>':'<span></span>')+'<button class="lnk red" data-a="del" data-id="'+id+'">Aufgabe löschen</button></div></div>';
+     +(rem===t.id?'<div class="rem"><input type="datetime-local" id="remin" value="'+remDefault()+'" aria-label="Erinnern am"><button class="pill" data-a="remgo" data-id="'+id+'">In Kalender</button></div>':'')
+     +'<div class="foot">'+(h?'<button class="lnk" data-a="out" data-id="'+id+'">Aus Fokus</button>':'<span></span>')+'<button class="lnk" data-a="rem" data-id="'+id+'">Erinnern</button><button class="lnk red" data-a="del" data-id="'+id+'">Löschen</button></div></div>';
   }else if(nx){
     text=esc(nx.t)+'<small>zu: '+esc(short(t.t,40))+' · '+(nd+1)+'/'+subs.length+'</small>';
   }else text=esc(t.t);
@@ -171,7 +180,7 @@ function row(t,kind,i){
   return '<div class="row'+(h&&i===0?' first':'')+(isEx?' open':'')+'"><div class="line">'+(h?'<span class="nr">'+(i+1)+'</span>':'')+ck+'<div class="tx'+(isEx?' exp':'')+'" data-a="ex" data-id="'+id+'">'+text+'</div>'+side+'</div>'+a+'</div>';
 }
 function render(){
-  const f=document.activeElement;if(f&&(f.dataset&&f.dataset.wd||f.id==='renin'||f.id==='subin'))return;
+  const f=document.activeElement;if(f&&(f.dataset&&f.dataset.wd||f.id==='renin'||f.id==='subin'||f.id==='remin'))return;
   $('#day').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   const h=heuteIds(),dn=D.tasks.filter(t=>t.status==='done'&&t.doneAt===today()).sort((a,b)=>(b.doneTs||'').localeCompare(a.doneTs||''));
   $('#cnt').textContent=h.length+' von '+MAX;
@@ -198,9 +207,15 @@ const back=s=>()=>{const o=JSON.parse(s);D.tasks=o.tasks;D.heute=o.heute;D.warte
 document.addEventListener('click',e=>{
   const fo=e.target.closest('.fold');if(fo){open[fo.dataset.f]=!open[fo.dataset.f];render();return}
   const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,a=b.dataset.a,t=T(id);if(!t)return;
-  if(a==='ex'){ex=ex===id?null:id;ren=null;render();return}
+  if(a==='ex'){ex=ex===id?null:id;ren=null;rem=null;render();return}
   const before=snap();
   if(a==='ok'&&ex!==id&&nextSub(t)){const x=nextSub(t);x.done=true;save();render();undo('Erledigt: '+short(x.t,26),back(before));return}
+  if(a==='rem'){rem=rem===id?null:id;render();return}
+  if(a==='remgo'){const i=$('#remin'),v=i&&i.value;if(!v||!/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(v)){msg('Bitte Datum und Uhrzeit wählen.');return}
+    if(new Date(v)<new Date()){msg('Der Zeitpunkt liegt in der Vergangenheit.');return}
+    const nx=nextSub(t),title=nx?nx.t+' – '+t.t:t.t;i.blur();
+    const l=document.createElement('a');l.href=calLink(title,v);l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove();
+    rem=null;render();return}
   if(a==='subup'){const L=subsOf(t),k=L.findIndex(y=>y.id===b.dataset.s);if(k>0){[L[k-1],L[k]]=[L[k],L[k-1]];t.subs=L;save();render()}return}
   if(a==='subtog'){const x=subsOf(t).find(y=>y.id===b.dataset.s);if(!x)return;x.done=!x.done;save();render();return}
   if(a==='subdel'){t.subs=subsOf(t).filter(y=>y.id!==b.dataset.s);save();render();undo('Unteraufgabe gelöscht',back(before));return}
